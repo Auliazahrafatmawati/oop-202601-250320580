@@ -1,0 +1,86 @@
+@startuml sequence-pengajuan
+
+skinparam sequenceArrowThickness 2
+skinparam sequenceParticipantBackgroundColor #EEF2FF
+skinparam sequenceLifeLineBorderColor #6366F1
+
+title Sequence Diagram: Pengajuan Peminjaman
+
+actor Peminjam as P
+participant "JadwalPeminjaman" as J
+participant "Peminjaman (baru)" as PM
+participant "Peminjaman (ada)" as PM2
+
+== Skenario Sukses ==
+
+P -> J : ajukan(baru : Peminjaman)
+activate J
+
+J -> PM : getAset().getKode()
+activate PM
+PM --> J : kodeAset
+deactivate PM
+
+loop untuk setiap peminjaman di daftar
+    J -> PM2 : getAset().getKode()
+    activate PM2
+    PM2 --> J : kodeAsetAda
+    deactivate PM2
+
+    alt kode aset sama
+        J -> PM2 : getMulai(), getSelesai()
+        activate PM2
+        PM2 --> J : waktu
+        deactivate PM2
+
+        J -> PM : getMulai(), getSelesai()
+        activate PM
+        PM --> J : waktu
+        deactivate PM
+
+        note over J : tidak tumpang tindih → lanjut
+    end
+end
+
+note over J : tidak ditemukan bentrok
+
+alt aset berupa Laptop
+    J -> J : hitung laptop aktif peminjam
+    note over J : jumlah < kuotaLaptop
+end
+
+J -> J : daftar.add(baru)
+J --> P : (kembali normal, peminjaman ditambahkan)
+deactivate J
+
+== Skenario Bentrok ==
+
+P -> J : ajukan(baru : Peminjaman)
+activate J
+
+loop untuk setiap peminjaman di daftar
+    J -> PM2 : getAset().getKode()
+    activate PM2
+    PM2 --> J : kodeAsetAda
+    deactivate PM2
+
+    alt kode aset sama
+        J -> PM2 : getMulai(), getSelesai()
+        activate PM2
+        PM2 --> J : waktu
+        deactivate PM2
+
+        J -> PM : getMulai(), getSelesai()
+        activate PM
+        PM --> J : waktu
+        deactivate PM
+
+        alt mulai < selesaiAda && mulaiAda < selesai
+            note over J : rentang waktu tumpang tindih!
+            J --> P : <<throw>> PeminjamanBentrokException
+            deactivate J
+        end
+    end
+end
+
+@enduml
